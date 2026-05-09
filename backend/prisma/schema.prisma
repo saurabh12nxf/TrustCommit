@@ -1,0 +1,69 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Repository {
+  id          String   @id @default(uuid())
+  name        String
+  url         String   @unique
+  owner       String?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  commits     Commit[]
+  scans       ScanHistory[]
+}
+
+model Contributor {
+  id          String   @id @default(uuid())
+  name        String
+  email       String   @unique
+  trustScore  Float    @default(0.0) // 0 to 100 based on verified commits
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  commits     Commit[]
+}
+
+model Commit {
+  id             String   @id @default(uuid())
+  hash           String   @unique
+  message        String
+  date           DateTime
+  
+  // Relations
+  repositoryId   String
+  repository     Repository @relation(fields: [repositoryId], references: [id])
+  contributorId  String
+  contributor    Contributor @relation(fields: [contributorId], references: [id])
+
+  // Signature verification data
+  isSigned       Boolean  @default(false)
+  isValid        Boolean  @default(false)
+  signatureText  String?
+  keyId          String?  // GPG Key ID used for signing
+  
+  createdAt      DateTime @default(now())
+}
+
+model ScanHistory {
+  id           String   @id @default(uuid())
+  status       String   // "PENDING", "COMPLETED", "FAILED"
+  totalCommits Int      @default(0)
+  validCommits Int      @default(0)
+  durationMs   Int      @default(0)
+  
+  repositoryId String
+  repository   Repository @relation(fields: [repositoryId], references: [id])
+
+  createdAt    DateTime @default(now())
+}
